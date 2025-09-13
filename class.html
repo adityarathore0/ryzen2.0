@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fake Drug Checker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode/minified/html5-qrcode.min.js"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .card { @apply bg-white rounded-2xl shadow-md p-6 m-4; }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center">
+
+  <header class="bg-indigo-600 text-white text-center w-full py-4 shadow">
+    <h1 class="text-2xl font-bold">💊 Fake Drug Checker</h1>
+    <p class="text-sm">Scan QR | Search | Verify Medicines</p>
+  </header>
+
+  <main class="w-full max-w-2xl mt-6">
+    <!-- QR Scanner -->
+    <div class="card">
+      <h2 class="text-lg font-semibold mb-2">📷 Scan Medicine QR</h2>
+      <div id="reader" style="width:100%; max-width:400px; margin:auto;"></div>
+      <button onclick="startScanner()" class="mt-3 bg-indigo-600 text-white px-4 py-2 rounded-xl shadow hover:bg-indigo-700">Start Scan</button>
+      <p id="scanResult" class="mt-3 text-gray-700"></p>
+    </div>
+
+    <!-- Manual Search -->
+    <div class="card">
+      <h2 class="text-lg font-semibold mb-2">🔍 Search Medicine</h2>
+      <input id="medicineInput" type="text" placeholder="Enter medicine name..." class="border w-full p-2 rounded-xl"/>
+      <button onclick="checkMedicine()" class="mt-2 bg-green-600 text-white px-4 py-2 rounded-xl hover:bg-green-700">Check</button>
+      <p id="searchResult" class="mt-3 text-gray-700"></p>
+    </div>
+
+    <!-- Results History -->
+    <div class="card">
+      <h2 class="text-lg font-semibold mb-2">📝 History</h2>
+      <ul id="historyList" class="list-disc pl-5 text-gray-700"></ul>
+    </div>
+  </main>
+
+  <script>
+    const fakeDatabase = {
+      "Paracetamol": true,
+      "Crocin": true,
+      "Dolo-650": true,
+      "FakeDrugX": false,
+      "RandomPill": false
+    };
+
+    // QR Scanner
+    function startScanner() {
+      const html5QrCode = new Html5Qrcode("reader");
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: 250 },
+        (decodedText) => {
+          document.getElementById("scanResult").innerText = `Scanned: ${decodedText}`;
+          verifyDrug(decodedText);
+          html5QrCode.stop();
+        },
+        (err) => { console.log("Scan error:", err); }
+      );
+    }
+
+    // Manual search
+    function checkMedicine() {
+      const med = document.getElementById("medicineInput").value.trim();
+      if (med === "") {
+        document.getElementById("searchResult").innerText = "❌ Please enter a medicine name.";
+        return;
+      }
+      verifyDrug(med);
+    }
+
+    // Verification Logic
+    function verifyDrug(name) {
+      let resultText;
+      if (fakeDatabase[name]) {
+        resultText = `✅ ${name} is authentic.`;
+      } else if (fakeDatabase[name] === false) {
+        resultText = `⚠️ ${name} is possibly FAKE.`;
+      } else {
+        resultText = `ℹ️ No data available for ${name}.`;
+      }
+
+      document.getElementById("searchResult").innerText = resultText;
+      document.getElementById("scanResult").innerText = resultText;
+
+      addToHistory(name, resultText);
+    }
+
+    // Add to history
+    function addToHistory(name, result) {
+      const li = document.createElement("li");
+      li.innerText = `${new Date().toLocaleTimeString()} - ${result}`;
+      document.getElementById("historyList").prepend(li);
+    }
+  </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QR Code Scanner Test</title>
+  <script src="https://unpkg.com/html5-qrcode/minified/html5-qrcode.min.js"></script>
+</head>
+<body style="font-family:sans-serif; text-align:center;">
+
+  <h2>📷 QR Code Scanner</h2>
+  <p>Click the button below and allow camera access.</p>
+
+  <div id="reader" style="width:300px; margin:auto;"></div>
+  <p id="result" style="margin-top:10px; font-weight:bold; color:green;"></p>
+
+  <button onclick="startScanner()" style="margin-top:15px; padding:10px 20px;">Start Scan</button>
+
+  <script>
+    function startScanner() {
+      const html5QrCode = new Html5Qrcode("reader");
+      html5QrCode.start(
+        { facingMode: "environment" },  // back camera
+        { fps: 10, qrbox: 250 },
+        (decodedText) => {
+          document.getElementById("result").innerText = "✅ Scanned: " + decodedText;
+          html5QrCode.stop(); // stop after success
+        },
+        (errorMessage) => {
+          console.log("Scanning error:", errorMessage);
+        }
+      ).catch(err => {
+        console.error("Camera start failed:", err);
+      });
+    }
+  </script>
+</body>
+</html>

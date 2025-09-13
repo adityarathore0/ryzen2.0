@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cancer Medicine Finder</title>
+
+  <!-- Include Google Maps API -->
+  <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY&callback=initMap" async defer></script>
+
+  <!-- Styling -->
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      background-color: #f4f4f9;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #2d3e50;
+      color: white;
+      padding: 15px 0;
+      text-align: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 2.5em;
+    }
+    #map {
+      height: 50vh;
+      width: 100%;
+    }
+    .search-container {
+      display: flex;
+      justify-content: center;
+      margin-top: 20px;
+      padding: 0 20px;
+    }
+    input, button {
+      padding: 15px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: 1px solid #ddd;
+      margin-right: 10px;
+    }
+    button {
+      background-color: #28a745;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #218838;
+    }
+    .store-card {
+      background-color: white;
+      padding: 20px;
+      margin: 15px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      width: 300px;
+      text-align: center;
+    }
+    .store-card h3 {
+      font-size: 1.5em;
+      margin: 10px 0;
+    }
+    .store-card p {
+      font-size: 1em;
+      color: #555;
+    }
+    .store-card button {
+      background-color: #007bff;
+      border: none;
+      padding: 10px;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .store-card button:hover {
+      background-color: #0056b3;
+    }
+    #storeResults {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 20px;
+    }
+    .loading {
+      text-align: center;
+      margin-top: 50px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Cancer Medicine Finder</h1>
+    <p>Your gateway to affordable cancer medicine shops</p>
+  </header>
+  
+  <div class="search-container">
+    <input type="text" id="medicineSearch" placeholder="Enter cancer medicine name" autocomplete="off">
+    <button onclick="searchMedicine()">Search</button>
+  </div>
+
+  <div id="storeResults" class="loading">Loading results...</div>
+  <div id="map"></div>
+
+  <script>
+    // Static data representing pharmacies
+    const pharmacies = [
+      {
+        name: "Cancer Care Pharmacy",
+        lat: 12.9716,
+        lng: 77.5946,
+        price: "Affordable",
+        contact: "123-456-7890",
+        medicines: ["medicine1", "medicine2", "cancerDrug"],
+        rating: 4.5,
+        address: "123 Cancer Street, Bangalore"
+      },
+      {
+        name: "Healthy Life Pharmacy",
+        lat: 13.0827,
+        lng: 80.2707,
+        price: "Moderate",
+        contact: "987-654-3210",
+        medicines: ["medicine3", "medicine2", "cancerDrug"],
+        rating: 4.0,
+        address: "456 Health Road, Chennai"
+      },
+      {
+        name: "MedicAid Pharmacy",
+        lat: 19.0760,
+        lng: 72.8777,
+        price: "Expensive",
+        contact: "555-123-4567",
+        medicines: ["medicine1", "medicine4", "cancerDrug"],
+        rating: 4.8,
+        address: "789 Medical Blvd, Mumbai"
+      }
+    ];
+
+    let map;
+    let userLocation;
+
+    // Initialize Google Maps
+    function initMap() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((position) => {
+          userLocation = { lat: position.coords.latitude, lng: position.coords.longitude };
+          map = new google.maps.Map(document.getElementById('map'), {
+            center: userLocation,
+            zoom: 14,
+            mapTypeControl: false
+          });
+
+          new google.maps.Marker({
+            position: userLocation,
+            map: map,
+            title: "Your Location"
+          });
+        });
+      }
+    }
+
+    // Search for pharmacies that offer cancer medicines
+    function searchMedicine() {
+      const medicine = document.getElementById("medicineSearch").value.toLowerCase();
+      if (!medicine) {
+        alert("Please enter a medicine name");
+        return;
+      }
+
+      let resultsHtml = '';
+      let foundResults = false;
+
+      pharmacies.forEach((pharmacy) => {
+        if (pharmacy.medicines.some(med => med.toLowerCase().includes(medicine))) {
+          resultsHtml += `
+            <div class="store-card">
+              <h3>${pharmacy.name}</h3>
+              <p><strong>Price: </strong>${pharmacy.price}</p>
+              <p><strong>Contact: </strong>${pharmacy.contact}</p>
+              <p><strong>Rating: </strong>${pharmacy.rating} ★</p>
+              <p><strong>Address: </strong>${pharmacy.address}</p>
+              <button onclick="showStoreOnMap(${pharmacy.lat}, ${pharmacy.lng})">Show on Map</button>
+            </div>
+          `;
+          foundResults = true;
+        }
+      });
+
+      if (!foundResults) {
+        resultsHtml = "<p>No pharmacies found with that medicine.</p>";
+      }
+
+      document.getElementById("storeResults").innerHTML = resultsHtml;
+    }
+
+    // Show store location on the map
+    function showStoreOnMap(lat, lng) {
+      const storeLocation = { lat: lat, lng: lng };
+      map.setCenter(storeLocation);
+      new google.maps.Marker({
+        position: storeLocation,
+        map: map,
+        title: "Store Location"
+      });
+    }
+  </script>
+
+</body>
+</html>

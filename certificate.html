@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Next-level Fake Drug Checker — Demo</title>
+
+  <!-- External libs -->
+  <script src="https://unpkg.com/html5-qrcode/minified/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2/dist/fuse.min.js"></script>
+
+  <!-- Basic styling: modern card UI, dark theme -->
+  <style>
+    :root{
+      --bg:#081224; --card:#0f1724; --muted:#9aa8bd; --accent:#60a5fa; --glass: rgba(255,255,255,0.03);
+      --good:#16a34a; --bad:#ef4444; --warn:#f59e0b;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#061826 0%, #07122a 100%);color:#e6eef8}
+    .container{max-width:1180px;margin:28px auto;padding:18px}
+    header{display:flex;align-items:center;gap:14px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#3b82f6);display:flex;align-items:center;justify-content:center;font-weight:800;color:#072233}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:2px 0 0;color:var(--muted);font-size:13px}
+
+    .layout{display:grid;grid-template-columns:1fr 360px;gap:20px;margin-top:18px}
+    @media (max-width:980px){.layout{grid-template-columns:1fr;}}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:16px;box-shadow:0 6px 20px rgba(2,6,23,0.6)}
+    .muted{color:var(--muted);font-size:13px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    input,select,textarea,button{font:inherit}
+    input, textarea, select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    button{background:linear-gradient(90deg,var(--accent),#3b82f6);border:0;padding:8px 12px;border-radius:10px;color:#072233;font-weight:700;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--accent)}
+    small{color:var(--muted)}
+    .row{display:flex;gap:12px;align-items:center}
+    .col{flex:1}
+
+    /* Result area */
+    .result{margin-top:12px;border-radius:10px;padding:12px;background:rgba(255,255,255,0.02)}
+    .status{display:inline-block;padding:6px 10px;border-radius:999px;font-weight:700}
+    .good{background:rgba(22,163,74,0.12);color:var(--good)}
+    .bad{background:rgba(239,68,68,0.12);color:var(--bad)}
+    .warn{background:rgba(245,158,11,0.12);color:var(--warn)}
+
+    /* scanner canvas */
+    #scannerWrap{width:100%;height:320px;border-radius:8px;background:#041126;border:1px dashed rgba(255,255,255,0.04);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+    #reader{width:100%;max-width:640px;min-height:240px}
+
+    /* preview */
+    .preview img{max-width:100%;border-radius:6px}
+
+    /* history */
+    .history{max-height:260px;overflow:auto;margin-top:10px}
+    .hist-item{display:flex;justify-content:space-between;padding:8px;border-radius:8px;background:rgba(255,255,255,0.01);margin-bottom:8px}
+
+    /* small helpers */
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02)}
+    label.small{font-size:12px;color:var(--muted)}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .footer-note{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* tooltip-ish */
+    .hint{font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">FDC</div>
+      <div>
+        <h1>Next-level Fake Drug Checker</h1>
+        <p class="lead">Advanced demo — QR & image scanning, fuzzy search, local DB (IndexedDB), risk scoring, export/import.</p>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- Left: main tools -->
+      <main>
+        <section class="card" aria-labelledby="scan-title">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <strong id="scan-title">Scanner & Verification</strong>
+              <div class="muted">Scan QR/barcode or upload pill image; check batch and expiry.</div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button id="btn-toggle-camera" class="ghost">Start Camera</button>
+              <button id="btn-stop-camera" class="ghost">Stop</button>
+            </div>
+          </div>
+
+          <div id="scannerWrap" style="margin-top:12px">
+            <div id="reader">Camera inactive — start camera to scan QR/barcode.</div>
+          </div>
+
+          <div style="margin-top:12px" class="controls">
+            <input id="input-code" placeholder="Paste QR / Barcode / Batch code here" />
+            <button id="btn-verify-code">Verify Code</button>
+          </div>
+
+          <div style="margin-top:12px" class="controls">
+            <label style="flex:1">
+              <div class="small label">Upload pill image (for image-match simulation)</div>
+              <input id="input-image" type="file" accept="image/*">
+            </label>
+            <div style="width:160px">
+              <div class="small label">Expiry (for manual entry)</div>
+              <input id="input-expiry" type="month">
+            </div>
+          </div>
+
+          <div id="resultPanel" class="result" style="display:none" role="region" aria-live="polite">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div id="resultName" style="font-size:16px;font-weight:700"></div>
+                <small id="resultMeta" class="muted"></small>
+              </div>
+              <div id="resultStatus"></div>
+            </div>
+
+            <div id="resultDetails" style="margin-top:12px"></div>
+
+            <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+              <button id="btn-report" class="ghost">Report as Fake</button>
+              <button id="btn-export" class="ghost">Export Report</button>
+              <button id="btn-open-details" class="ghost">More Details</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px" class="grid-2">
+            <div>
+              <strong>Manual check</strong>
+              <div class="muted">Type drug name and click search</div>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <input id="search-input" placeholder="Drug name or manufacturer">
+                <button id="btn-search">Search</button>
+              </div>
+            </div>
+
+            <div>
+              <strong>Batch & expiry rules</strong>
+              <div class="muted">Enter batch code and expiry then click validate</div>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <input id="batch-manual" placeholder="Batch code">
+                <button id="btn-batch-validate">Validate</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Image preview & simulated ML output -->
+        <section class="card" style="margin-top:14px">
+          <strong>Image preview & simulated ML</strong>
+          <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+            <div class="preview" style="flex:1;min-width:220px">
+              <div id="imgPreview" style="padding:8px">No image selected</div>
+            </div>
+            <div style="width:320px">
+              <div class="muted">Simulated ML output</div>
+              <div id="mlResult" style="margin-top:8px"></div>
+              <div class="muted" style="margin-top:12px">Tip: replace simulateImageMatch() with API call to your ML model (return probability & predicted product).</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Analytics -->
+        <section class="card" style="margin-top:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>Analytics</strong>
+            <small class="muted">Basic chart of history (authentic vs suspicious)</small>
+          </div>
+          <canvas id="historyChart" style="margin-top:12px;height:160px"></canvas>
+        </section>
+      </main>
+
+      <!-- Right column: DB preview, history, controls -->
+      <aside>
+        <section class="card">
+          <strong>Local DB (IndexedDB)</strong>
+          <div class="muted" style="margin-top:6px">Stores product samples, batches and flags. Persists in browser.</div>
+          <div id="dbPreview" style="margin-top:10px"></div>
+
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="btn-add-sample" class="ghost">Add Sample</button>
+            <button id="btn-seed" class="ghost">Seed Demo Data</button>
+          </div>
+
+          <div style="margin-top:14px">
+            <strong>Export / Import DB</strong>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button id="btn-export-db" class="ghost">Export DB</button>
+              <input id="import-file" type="file" accept=".json">
+            </div>
+          </div>
+        </section>
+
+        <section class="card" style="margin-top:14px">
+          <strong>History & Reports</strong>
+          <div class="muted">Recent verification actions</div>
+          <div id="historyList" class="history" style="margin-top:10px"></div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="btn-clear-history" class="ghost">Clear History</button>
+            <button id="btn-export-history" class="ghost">Export History</button>
+          </div>
+        </section>
+
+        <section class="card" style="margin-top:14px">
+          <strong>Settings</strong>
+          <div class="muted" style="margin-top:6px">UI language / risk thresholds / debug</div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-direction:column">
+            <label class="small">Risk threshold: <span id="riskValDisplay">60%</span></label>
+            <input id="riskThreshold" type="range" min="0" max="100" value="60">
+            <label style="margin-top:8px"><input id="toggleDebug" type="checkbox"> Enable debug logs</label>
+          </div>
+        </section>
+
+        <div class="footer-note">Demo only — do NOT rely on this app for clinical decisions. Replace client-side checks with secure server-side verification before production.</div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Modal for details -->
+  <div id="modal" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);">
+    <div style="background:var(--card);padding:20px;border-radius:12px;max-width:720px;width:95%;color:inherit">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong id="modalTitle">Details</strong>
+        <button id="modalClose" class="ghost">Close</button>
+      </div>
+      <div id="modalBody" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <script>
+  /***************************************************************************
+   * Advanced Fake Drug Checker — Single file demo
+   * - Camera QR scanning (html5-qrcode)
+   * - Image upload + simulated ML match
+   * - Local persistent DB using IndexedDB
+   * - Fuzzy search (Fuse.js)
+   * - History storage (localStorage)
+   * - Export/import
+   * - Chart (Chart.js)
+   *
+   * Replace simulated functions with real backend endpoints for production.
+   ***************************************************************************/
+
+  // ---------- Utilities ----------
+  const log = (...args) => { if(document.getElementById('toggleDebug').checked) console.log(...args); };
+  const byId = id => document.getElementById(id);
+
+  // ---------- App state ----------
+  let html5QrCode = null;
+  let scanning = false;
+  let db = null; // IndexedDB instance (our wrapper)
+  const HISTORY_KEY = 'fdc_history_v1';
+
+  // ---------- IndexedDB simple wrapper ----------
+  const IDB = {
+    dbName: 'fdc_db_v1',
+    dbVersion: 1,
+    storeSamples: 'samples', // product samples
+    async init() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(this.dbName, this.dbVersion);
+        req.onupgradeneeded = (e) => {
+          const _db = e.target.result;
+          if(!_db.objectStoreNames.contains(this.storeSamples)){
+            const s = _db.createObjectStore(this.storeSamples, { keyPath: 'id', autoIncrement: true });
+            s.createIndex('name', 'name', { unique: false });
+            s.createIndex('batch', 'batch', { unique: false });
+            s.createIndex('sampleCode', 'sampleCode', { unique: false });
+          }
+        };
+        req.onsuccess = (e) => { this._instance = e.target.result; resolve(); };
+        req.onerror = (e) => reject(e);
+      });
+    },
+    addSample(sample){ // sample: {name,manufacturer,batch,expiry,form,authenticity,notes,sampleCode}
+      return new Promise((res,rej)=> {
+        const tx = this._instance.transaction([this.storeSamples], 'readwrite');
+        const store = tx.objectStore(this.storeSamples);
+        const r = store.add(sample);
+        r.onsuccess = ()=> res(r.result);
+        r.onerror = (err)=> rej(err);
+      });
+    },
+    async getAllSamples(){
+      return new Promise((res,rej)=>{
+        const tx = this._instance.transaction([this.storeSamples], 'readonly');
+        const store = tx.objectStore(this.storeSamples);
+        const r = store.getAll();
+        r.onsuccess = ()=> res(r.result);
+        r.onerror = (err)=> rej(err);
+      });
+    },
+    async clearSamples(){
+      return new Promise((res,rej)=>{
+        const tx = this._instance.transaction([this.storeSamples], 'readwrite');
+        const store = tx.objectStore(this.storeSamples);
+        const r = store.clear();
+        r.onsuccess = ()=> res();
+        r.onerror = (err)=> rej(err);
+      });
+    },
+    async exportAll(){
+      const all = await this.getAllSamples();
+      return JSON.stringify({ exportedAt: new Date().toISOString(), samples: all }, null, 2);
+    },
+    async importJson(jsonObj){
+      if(!jsonObj || !Array.isArray(jsonObj.samples)) throw new Error('Invalid import format');
+      for(const s of jsonObj.samples){
+        // drop id so we auto-generate a fresh id
+        delete s.id;
+        await this.addSample(s);
+      }
+    }
+  };
+
+  // ---------- Demo seed data ----------
+  const demoSamples = [
+    { name:'Azicor 500 (Azithromycin)', manufacturer:'HealthCorp', batch:'AZC500-2024-A', expiry:'2026-08', form:'Tablet', authenticity:true, notes:'Standard packaging: white-blue box', sampleCode:'AZ500HC' },
+    { name:'Paracet 650 (Paracetamol)', manufacturer:'GoodMeds', batch:'PAR650-GM-120', expiry:'2025-12', form:'Tablet', authenticity:true, notes:'Standard blisters', sampleCode:'PAR650GM' },
+    { name:'OncoX 50 (ChemoSynth)', manufacturer:'OncoLabs', batch:'ONX50-FAKE', expiry:'2027-01', form:'Injection', authenticity:false, notes:'Known counterfeit batch, reported in 2024', sampleCode:'ONX50-FAKE' },
+    { name:'Cetrin 10 (Cetirizine)', manufacturer:'AllerFree', batch:'CET10-A1', expiry:'2026-05', form:'Tablet', authenticity:true, notes:'Green-white strip', sampleCode:'CET10AF' },
+    { name:'FakeDrugX', manufacturer:'Unknown', batch:'FDX-00X', expiry:null, form:'Unknown', authenticity:false, notes:'Not present in public registries', sampleCode:'FDX00X' }
+  ];
+
+  // ---------- History ----------
+  function loadHistory(){ return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+  function saveHistory(arr){ localStorage.setItem(HISTORY_KEY, JSON.stringify(arr.slice(0,200))); }
+  function pushHistory(entry){
+    const history = loadHistory();
+    history.unshift(Object.assign({time: new Date().toISOString()}, entry));
+    saveHistory(history);
+    renderHistory();
+    updateChart();
+  }
+  function clearHistory(){ saveHistory([]); renderHistory(); updateChart(); }
+
+  // ---------- Fuse.js fuzzy search holder ----------
+  let fuse = null;
+  async function refreshFuse(){
+    const samples = await IDB.getAllSamples();
+    fuse = new Fuse(samples, { keys:['name','manufacturer','batch','sampleCode'], threshold:0.35 });
+  }
+
+  // ---------- UI rendering helpers ----------
+  async function renderDBPreview(){
+    const samples = await IDB.getAllSamples();
+    const el = byId('dbPreview');
+    if(!samples.length){ el.innerHTML = '<small class="muted">No samples in local DB. Click seed demo to add.</small>'; return; }
+    el.innerHTML = samples.map(s => `<div style="padding:8px;border-radius:8px;background:rgba(255,255,255,0.01);margin-bottom:8px"><b>${escapeHtml(s.name)}</b><div class="muted">${escapeHtml(s.manufacturer)} · ${escapeHtml(s.form || '')} · Batch: ${escapeHtml(s.batch||'')}</div></div>`).join('');
+  }
+
+  function renderHistory(){
+    const h = loadHistory();
+    const el = byId('historyList');
+    el.innerHTML = '';
+    if(!h.length){ el.innerHTML = '<small class="muted">No history yet.</small>'; return; }
+    for(const item of h.slice(0,200)){
+      const div = document.createElement('div'); div.className='hist-item';
+      div.innerHTML = `<div><b>${escapeHtml(item.name||item.code||'Unknown')}</b><div><small>${escapeHtml(item.action||'Checked')} • ${new Date(item.time).toLocaleString()}</small></div></div><div><span class="pill">${escapeHtml(item.result)}</span></div>`;
+      el.appendChild(div);
+    }
+  }
+
+  // ---------- Chart.js for analytics ----------
+  let chart = null;
+  async function updateChart(){
+    const hist = loadHistory();
+    const counts = {authentic:0, suspicious:0, unknown:0};
+    hist.forEach(h => {
+      if(h.result && h.result.includes('Authentic')) counts.authentic++;
+      else if(h.result && (h.result.includes('FAKE') || h.result.includes('suspicious'))) counts.suspicious++;
+      else counts.unknown++;
+    });
+    const ctx = byId('historyChart').getContext('2d');
+    if(chart) chart.destroy();
+    chart = new Chart(ctx, {
+      type:'doughnut',
+      data:{
+        labels:['Authentic','Suspicious','Unknown'],
+        datasets:[{data:[counts.authentic,counts.suspicious,counts.unknown], backgroundColor:['#16a34a','#ef4444','#94a3b8']}]
+      },
+      options:{plugins:{legend:{position:'bottom'}}}
+    });
+  }
+
+  // ---------- QR scanning integration (html5-qrcode) ----------
+  async function startCamera(){
+    if(scanning) return;
+    const readerId = 'reader';
+    html5QrCode = new Html5Qrcode(readerId);
+    try {
+      const devices = await Html5Qrcode.getCameras();
+      const cameraId = devices && devices.length ? devices[0].id : null;
+      const config = { fps: 10, qrbox: { width: 300, height: 200 } };
+      await html5QrCode.start({ deviceId: { exact: cameraId } }, config,
+        qrCodeMessage => {
+          log('QR detected', qrCodeMessage);
+          handleScannedCode(qrCodeMessage);
+          // we do not stop automatically so user can scan multiple if desired
+        },
+        errorMessage => { /* ignore per-frame errors */ }
+      );
+      scanning = true;
+      byId('btn-toggle-camera').textContent = 'Camera On';
+    } catch(err){
+      console.error('Camera start error', err);
+      alert('Could not start camera: ' + err);
+    }
+  }
+  async function stopCamera(){
+    if(!scanning || !html5QrCode) return;
+    await html5QrCode.stop();
+    html5QrCode.clear();
+    scanning = false;
+    byId('reader').innerHTML = 'Camera inactive — start camera to scan QR/barcode.';
+    byId('btn-toggle-camera').textContent = 'Start Camera';
+  }
+
+  // ---------- Handlers for scanned/pasted code ----------
+  async function handleScannedCode(raw){
+    const code = (raw||'').trim();
+    pushHistory({name: code, action:'Scanned code', result:'Processing...'});
+    // attempt to match by sampleCode/batch
+    const samples = await IDB.getAllSamples();
+    const match = samples.find(s => (s.sampleCode && s.sampleCode.toLowerCase()===code.toLowerCase()) || (s.batch && s.batch.toLowerCase()===code.toLowerCase()));
+    if(match){
+      // found sample
+      displayResultFromSample(match, `Scanned code matched sample ${match.sampleCode || match.batch}`);
+    } else {
+      // fallback: the QR could contain a name or URL; try fuzzy search on name
+      if(fuse){
+        const f = fuse.search(code);
+        if(f && f.length){
+          displayResultFromSample(f[0].item, `Scanned code fuzzy matched product (${f[0].item.name})`);
+          return;
+        }
+      }
+      // not found
+      displayUnknownCode(code);
+    }
+  }
+
+  function displayUnknownCode(code){
+    const statusEl = byId('resultStatus'); const details = byId('resultDetails'); const nameEl = byId('resultName'); const metaEl = byId('resultMeta');
+    nameEl.textContent = code;
+    metaEl.textContent = 'Scanned code not found in local DB';
+    statusEl.innerHTML = `<span class="status bad">Scanned code: Not found — suspicious</span>`;
+    details.innerHTML = `<div class="muted">Actions: <button class="ghost" id="btn-add-found-sample">Add sample</button> or export this code for reporting.</div>`;
+    byId('resultPanel').style.display='block';
+    byId('btn-add-found-sample').onclick = async () => {
+      const name = prompt('Enter product name for this code', code) || code;
+      const manufacturer = prompt('Manufacturer (optional)', 'Unknown') || 'Unknown';
+      const sample = { name, manufacturer, batch: code, expiry: null, form:'Unknown', authenticity:false, notes:'Added from scan', sampleCode: code };
+      await IDB.addSample(sample);
+      await refreshFuse(); renderDBPreview();
+      alert('Sample added to local DB (client demo).');
+    };
+    pushHistory({name: code, action:'Scanned', result:'Not found in DB'});
+    updateChart();
+  }
+
+  function displayResultFromSample(sample, reason){
+    byId('resultPanel').style.display='block';
+    byId('resultName').textContent = sample.name;
+    byId('resultMeta').textContent = `${sample.manufacturer} • ${sample.form || 'Unknown'} • Batch: ${sample.batch || sample.sampleCode || 'N/A'}`;
+    const statusEl = byId('resultStatus');
+    statusEl.innerHTML = sample.authenticity ? `<span class="status good">Likely Authentic</span>` : `<span class="status bad">Likely Fake</span>`;
+    const details = byId('resultDetails');
+    // compute risk score using heuristic + threshold
+    const risk = computeRiskScore(sample);
+    details.innerHTML = `<div><small class="muted">Reason: ${escapeHtml(reason)}</small></div>
+      <div style="margin-top:8px">Risk score: <b id="riskVal">${risk}%</b></div>
+      <div class="muted" style="margin-top:8px">${escapeHtml(sample.notes || 'No notes')}</div>`;
+    pushHistory({name: sample.name, action: reason, result: sample.authenticity ? 'Authentic' : 'Suspicious'});
+    updateChart();
+  }
+
+  // ---------- Risk scoring (demo heuristic) ----------
+  function computeRiskScore(sample){
+    // A small heuristic demo:
+    // - base: 50
+    // - if authenticity=true => lower risk
+    // - if expiry missing => increase risk
+    // - if batch contains '-FAKE' => high risk
+    // - fuzz from random to simulate model
+    let score = 50;
+    if(sample.authenticity) score -= 20;
+    else score += 25;
+    if(!sample.expiry) score += 10;
+    if(sample.batch && sample.batch.toUpperCase().includes('FAKE')) score += 30;
+    // clamp
+    score = Math.min(98, Math.max(2, Math.round(score + (Math.random()*6 - 3))));
+    const threshold = parseInt(byId('riskThreshold').value, 10);
+    // if score >= threshold we consider suspicious
+    if(score >= threshold && sample.authenticity) { // contradictory: authentic but high score -> warn
+      // keep it but note
+    }
+    return score;
+  }
+
+  // ---------- Search handlers ----------
+  async function onSearch(){
+    const q = byId('search-input').value.trim();
+    if(!q){ alert('Please enter search text.'); return; }
+    await refreshFuse();
+    const res = fuse.search(q);
+    if(!res.length){ alert('No match found'); return; }
+    displayResultFromSample(res[0].item, `Fuzzy search matched: ${res[0].item.name}`);
+  }
+
+  async function onBatchValidate(){
+    const batch = byId('batch-manual').value.trim();
+    const expiry = byId('input-expiry').value;
+    if(!batch){ alert('Enter batch code'); return; }
+    const samples = await IDB.getAllSamples();
+    const found = samples.find(s => (s.batch && s.batch.toLowerCase()===batch.toLowerCase()) || (s.sampleCode && s.sampleCode.toLowerCase()===batch.toLowerCase()));
+    if(found){
+      displayResultFromSample(found, 'Manual batch validation matched local DB');
+    }else{
+      // check expiry if provided
+      if(expiry){
+        const expDate = new Date(expiry + '-01');
+        const now = new Date();
+        const expired = expDate < now;
+        byId('resultPanel').style.display='block';
+        byId('resultName').textContent = batch;
+        byId('resultMeta').textContent = `Manual: Batch ${batch}`;
+        byId('resultStatus').innerHTML = expired ? `<span class="status bad">Expired (manual)</span>` : `<span class="status warn">Unknown product — check further</span>`;
+        byId('resultDetails').innerHTML = `<div class="muted">Expiry check: ${expired ? 'Expired' : 'Not expired (based on provided month)'}.</div>`;
+        pushHistory({name: batch, action:'Manual batch validate', result: expired ? 'Expired' : 'Not in DB'});
+        updateChart();
+      } else {
+        alert('Batch not found in local DB. Consider adding sample or providing expiry to validate.');
+      }
+    }
+  }
+
+  // ---------- Image upload & simulated ML ----------
+  byId('input-image').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if(!f) return;
+    const url = URL.createObjectURL(f);
+    byId('imgPreview').innerHTML = `<img alt="uploaded pill" src="${url}">`;
+    byId('mlResult').textContent = 'Running simulated image match...';
+    const res = await simulateImageMatch(f);
+    byId('mlResult').innerHTML = `<div><b>Predicted:</b> ${escapeHtml(res.predicted)} • Confidence: ${res.confidence}%</div>
+      <div class="muted" style="margin-top:8px">Note: image-match is simulated in this demo. Plug in your model endpoint in simulateImageMatch().</div>`;
+    // if confidence > threshold, show sample match
+    if(res.confidence >= 60 && res.predictedSample){
+      displayResultFromSample(res.predictedSample, `Image match (${res.confidence}% confidence)`);
+    } else {
+      pushHistory({name: f.name, action:'Image check', result:`Predicted ${res.predicted} (${res.confidence}%)`});
+    }
+  });
+
+  async function simulateImageMatch(file){
+    // Demo: use simple deterministic hash of file size + name to pick an entry from DB
+    const samples = await IDB.getAllSamples();
+    if(!samples.length) return {predicted:'Unknown', confidence:10};
+    const key = ((file.size || 0) + (file.name.length || 0)) % samples.length;
+    const candidate = samples[key];
+    // confidence scaled by file size mod random
+    const confidence = Math.min(98, 20 + ((file.size || 0) % 80));
+    return {predicted: candidate.name, confidence, predictedSample: candidate};
+  }
+
+  // ---------- Add sample modal & seed ----------
+  byId('btn-add-sample').onclick = async () => {
+    const name = prompt('Product name (e.g., Paracet 650)');
+    if(!name) return;
+    const manufacturer = prompt('Manufacturer', 'Unknown') || 'Unknown';
+    const batch = prompt('Batch code', 'BATCH' + Math.floor(Math.random()*9999));
+    const expiry = prompt('Expiry (YYYY-MM-DD)', '');
+    const form = prompt('Form (Tablet/Injection)', 'Tablet');
+    const authenticity = confirm('Mark as authentic? OK = authentic, Cancel = suspicious');
+    const notes = prompt('Notes', '');
+    const sampleCode = prompt('Sample code (optional)', batch.slice(0,10));
+    const sample = { name, manufacturer, batch, expiry, form, authenticity, notes, sampleCode };
+    await IDB.addSample(sample);
+    await refreshFuse();
+    renderDBPreview();
+    alert('Sample added to DB');
+  };
+
+  byId('btn-seed').onclick = async () => {
+    for(const s of demoSamples) { await IDB.addSample(s); }
+    await refreshFuse();
+    renderDBPreview();
+    alert('Seeded demo samples');
+  };
+
+  // ---------- Export & Import ----------
+  byId('btn-export-db').onclick = async ()=> {
+    const json = await IDB.exportAll();
+    const blob = new Blob([json], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download = 'fdc_db_export_'+(new Date()).toISOString()+'.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  };
+
+  byId('import-file').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if(!f) return;
+    try{
+      const txt = await f.text();
+      const obj = JSON.parse(txt);
+      await IDB.importJson(obj);
+      await refreshFuse();
+      renderDBPreview();
+      alert('Import successful');
+    }catch(err){ alert('Import failed: ' + err); }
+  });
+
+  // ---------- Export history ----------
+  byId('btn-export-history').onclick = ()=> {
+    const h = loadHistory();
+    const blob = new Blob([JSON.stringify(h,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download='fdc_history_'+(new Date()).toISOString()+'.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  };
+  byId('btn-clear-history').onclick = ()=> { if(confirm('Clear history?')) { clearHistory(); } };
+
+  // ---------- Report/export single result ----------
+  byId('btn-export').onclick = ()=>{
+    const name = byId('resultName').textContent || 'Unknown';
+    const meta = byId('resultMeta').textContent || '';
+    const details = byId('resultDetails').innerText || '';
+    const obj = { name, meta, details, reportedAt: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(obj,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download='fdc_report_'+name.replace(/\s+/g,'_')+'.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  };
+
+  // ---------- Report fake action ----------
+  byId('btn-report').onclick = ()=> {
+    const name = byId('resultName').textContent || 'Unknown';
+    const comment = prompt('Describe why you think this is fake (optional)');
+    pushHistory({name, action:'User reported fake', result: comment || 'Reported'});
+    alert('Thank you — report added to history (demo). In production this should notify backend.');
+  };
+
+  // ---------- Modal details ----------
+  byId('btn-open-details').onclick = ()=> {
+    const title = byId('resultName').textContent || 'Details';
+    const meta = byId('resultMeta').textContent || '';
+    const details = byId('resultDetails').innerHTML || '';
+    byId('modalTitle').textContent = title;
+    byId('modalBody').innerHTML = `<div>${escapeHtml(meta)}</div><div style="margin-top:10px">${details}</div>`;
+    byId('modal').style.display='flex';
+  };
+  byId('modalClose').onclick = ()=> byId('modal').style.display='none';
+
+  // ---------- Basic UI wiring ----------
+  byId('btn-toggle-camera').onclick = ()=> {
+    if(!scanning) startCamera(); else stopCamera();
+  };
+  byId('btn-stop-camera').onclick = ()=> stopCamera();
+  byId('btn-verify-code').onclick = ()=> handleScannedCode(byId('input-code').value.trim());
+  byId('btn-search').onclick = onSearch;
+  byId('btn-batch-validate').onclick = onBatchValidate;
+  byId('btn-clear-history').onclick = ()=> { if(confirm('Clear history?')) clearHistory(); };
+
+  // ---------- init on load ----------
+  (async function init(){
+    // prepare DB
+    await IDB.init();
+    // if empty, seed demo automatically for a better experience
+    const all = await IDB.getAllSamples();
+    if(!all.length){
+      // auto seed one minimal sample set for demo
+      for(const s of demoSamples) await IDB.addSample(s);
+    }
+    await refreshFuse();
+    renderDBPreview();
+    renderHistory();
+    updateChart();
+
+    // attach search enter handler
+    byId('search-input').addEventListener('keydown', (e)=> { if(e.key==='Enter') onSearch(); });
+
+    // wire range (risk threshold display)
+    byId('riskThreshold').addEventListener('input', (e)=> { byId('riskValDisplay').textContent = e.target.value + '%'; });
+
+    log('Initialization complete');
+  })();
+
+  // ---------- helpers ----------
+  function escapeHtml(str){ if(!str) return ''; return String(str).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+
+  // end of big script
+  </script>
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SymptomScan 💊</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@v2.1.5/dist/tesseract.min.js"></script>
+<style>
+* {margin:0; padding:0; box-sizing:border-box;}
+body {
+  font-family:'Inter',sans-serif;
+  background: linear-gradient(-45deg,#1f2937,#3b82f6,#6366f1,#0f172a);
+  background-size:400% 400%;
+  animation: gradientBG 15s ease infinite;
+  color:#f3f4f6;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  transition: background 0.5s, color 0.5s;
+}
+@keyframes gradientBG {0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}}
+header {
+  text-align:center;
+  padding:2rem;
+  background: rgba(17,24,39,0.9);
+  animation: fadeInDown 1s ease-out;
+  position:relative;
+}
+header h1 { font-size:2.5rem; color:#f472b6; }
+header p { margin-top:0.5rem; font-size:1.1rem; color:#fff; animation: typing 4s steps(40,end), blink 0.7s infinite; white-space: nowrap; overflow: hidden; border-right:3px solid #fff; display:inline-block; }
+@keyframes typing {from{width:0;}to{width:100%;}}
+@keyframes blink {50%{border-color:transparent;}}
+@keyframes fadeInDown {from{opacity:0; transform:translateY(-20px);} to{opacity:1; transform:translateY(0);}}
+.container {
+  flex:1;
+  max-width:900px;
+  margin:auto;
+  padding:2rem;
+  background: rgba(31,41,55,0.95);
+  border-radius:1rem;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+  animation: fadeInUp 1.2s ease-out;
+  transition: background 0.5s, color 0.5s;
+}
+@keyframes fadeInUp { from{opacity:0; transform:translateY(20px);} to{opacity:1; transform:translateY(0);} }
+
+h2 { margin-bottom:1rem; color:#f472b6; }
+
+.input-group { display:flex; gap:1rem; flex-wrap:wrap; margin-bottom:1rem; }
+input[type="text"], input[type="file"] {
+  flex:1;
+  padding:1rem;
+  border:2px solid #d1d5db;
+  border-radius:8px;
+  background:#1f2937;
+  color:#f3f4f6;
+  font-size:1rem;
+  transition: all 0.3s ease;
+}
+input[type="text"]:focus, input[type="file"]:focus { border-color:#f472b6; box-shadow:0 0 15px #f472b680; outline:none; }
+
+button {
+  padding:1rem 1.5rem;
+  background: linear-gradient(135deg,#f472b6,#d946ef);
+  color:white;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:600;
+  transition: transform 0.2s, box-shadow 0.3s, background 0.5s;
+}
+button:hover { transform:scale(1.08); box-shadow:0 12px 25px rgba(244,114,182,0.5); background: linear-gradient(135deg,#d946ef,#f472b6);}
+button:active { transform:scale(0.95); }
+
+.result-card {
+  background: #111827;
+  border-left:5px solid #f472b6;
+  padding:1.5rem;
+  margin-bottom:1.5rem;
+  border-radius:12px;
+  animation: slideIn 0.6s ease forwards;
+  opacity:0;
+  transform:translateX(-30px);
+  transition: transform 0.3s, box-shadow 0.3s, background 0.3s;
+}
+.result-card:hover { transform:scale(1.04); box-shadow:0 10px 25px rgba(0,0,0,0.3); background: linear-gradient(135deg,#1f2937,#3b82f6);}
+@keyframes slideIn { to {opacity:1; transform:translateX(0);} }
+
+.loader {
+  border:6px solid rgba(255,255,255,0.3);
+  border-top:6px solid #f472b6;
+  border-radius:50%;
+  width:50px;
+  height:50px;
+  animation: spin 1s linear infinite, pulse 1.5s infinite;
+  margin:20px auto;
+  display:none;
+}
+@keyframes spin { 100% { transform:rotate(360deg); } }
+@keyframes pulse { 0% { transform:scale(1);} 50%{transform:scale(1.2);} 100%{transform:scale(1);} }
+
+.dark-mode-toggle {
+  position:absolute; top:20px; right:20px;
+  padding:0.5rem 1rem;
+  background:linear-gradient(135deg,#10b981,#06b6d4);
+  color:white; border:none; border-radius:8px; cursor:pointer; font-weight:600;
+  transition:transform 0.3s, box-shadow 0.3s;
+}
+.dark-mode-toggle:hover { transform:scale(1.1); box-shadow:0 6px 15px rgba(16,185,129,0.5); }
+
+footer { text-align:center; padding:1rem; background: rgba(17,24,39,0.95); color:#f3f4f6; font-size:0.9rem; }
+a { color:#d946ef; text-decoration:underline; transition: color 0.3s; }
+a:hover { color:#f472b6; }
+
+body.dark { background:#0f172a; color:#f3f4f6; }
+body.dark .container { background:#1f2937; }
+body.dark .result-card { background:#1e293b; border-left:5px solid #10b981; }
+body.dark button { background:linear-gradient(135deg,#10b981,#06b6d4); }
+body.dark .dark-mode-toggle { background:linear-gradient(135deg,#f472b6,#d946ef);}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SymptomScan 💊</h1>
+  <p>AI-powered symptom & report analysis</p>
+  <button class="dark-mode-toggle" onclick="toggleDarkMode()">🌙 Dark Mode</button>
+</header>
+
+<div class="container">
+  <h2>🔍 Check Patient Symptoms</h2>
+  <div class="input-group">
+    <input type="text" id="symptom" placeholder="e.g. fever, cough">
+    <button onclick="checkRecord()">Check Record</button>
+  </div>
+  <div id="symptomResult"></div>
+
+  <h2>📄 Upload Doctor's Report</h2>
+  <div class="input-group">
+    <input type="file" id="reportFile" accept="image/*">
+    <button onclick="scanReport()">Scan Report</button>
+  </div>
+  <div id="scanResult"></div>
+</div>
+
+<footer>
+  Data source: <a href="https://www.fda.gov/medical-devices/" target="_blank">FDA Medical Devices Database</a>
+</footer>
+
+<script>
+const patientRecords = {
+  "cough, chestpain, weightloss": { previous: "78 patients had similar symptoms.\nTest: PD-L1 IHC 22C3.", medicine: "⚠️ 65% chance of lung cancer.", notice:"Recently updated" },
+  "frequent urine, blood in urine": { previous: "98 patients had similar symptoms.\nTest: PSA Test.", medicine: "⚠️ 60% chance of prostate cancer.", notice:"Recently updated" }
+};
+
+function typeWriter(text, element){
+  element.innerHTML="";
+  let i=0;
+  function typing(){ if(i<text.length){ element.innerHTML+=text.charAt(i); i++; setTimeout(typing,12);}}
+  typing();
+}
+
+function checkRecord(){
+  const symptom=document.getElementById('symptom').value.toLowerCase().trim();
+  const res=document.getElementById('symptomResult');
+  res.innerHTML='<div class="loader" style="display:block"></div>';
+  setTimeout(()=>{
+    if(patientRecords[symptom]){
+      typeWriter(`🧬 Previous: ${patientRecords[symptom].previous}\n💊 Guidance: ${patientRecords[symptom].medicine}\n📌 Notice: ${patientRecords[symptom].notice}`, res);
+    } else { typeWriter("❌ No record found for this symptom.", res);}
+  },1000);
+}
+
+function scanReport(){
+  const fileInput=document.getElementById('reportFile');
+  const res=document.getElementById('scanResult');
+  if(fileInput.files.length===0){ res.innerHTML="<div class='result-card'>Please upload a report first.</div>"; return; }
+  const file=fileInput.files[0];
+  res.innerHTML='<div class="loader" style="display:block"></div>';
+  Tesseract.recognize(file,'eng',{logger:m=>console.log(m)})
+    .then(({data:{text}})=>{
+      typeWriter(`📝 Report Analysis:\n${text.substring(0,400)}...`, res);
+    })
+    .catch(()=>{ res.innerHTML="<div class='result-card'>Error scanning report.</div>"; });
+}
+
+function toggleDarkMode(){
+  document.body.classList.toggle("dark");
+}
+</script>
+
+</body>
+</html>

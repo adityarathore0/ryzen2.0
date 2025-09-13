@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cancer Awareness Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #eef7fd;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .quiz-container {
+      background: #fff;
+      padding: 30px;
+      border-radius: 15px;
+      max-width: 800px;
+      width: 100%;
+      box-shadow: 0 0 20px rgba(0,0,0,0.1);
+      text-align: center;
+      min-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    h2 {
+      color: #007acc;
+    }
+    .question {
+      font-size: 22px;
+      margin-bottom: 25px;
+    }
+    .option {
+      background: #e0f0ff;
+      padding: 12px;
+      margin: 10px auto;
+      width: 90%;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+      border: none;
+      font-size: 17px;
+    }
+    .option:hover {
+      background-color: #c0e3ff;
+    }
+    .result {
+      font-size: 24px;
+      margin-top: 20px;
+      font-weight: bold;
+    }
+    .badge, .coupon, .module {
+      margin-top: 30px;
+      display: none;
+    }
+    .badge img {
+      width: 120px;
+    }
+    .coupon {
+      border: 2px dashed #2d8cff;
+      background-color: #ecf8ff;
+      padding: 20px;
+      border-radius: 12px;
+      color: #0077cc;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .code {
+      display: inline-block;
+      background-color: #0077cc;
+      color: white;
+      padding: 6px 12px;
+      border-radius: 5px;
+      margin-top: 10px;
+    }
+    .module {
+      background-color: #f9fff2;
+      border: 2px solid #a7d76c;
+      padding: 20px;
+      border-radius: 10px;
+      color: #4a7c00;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="quiz-container">
+    <h2>Cancer Awareness Quiz 🎗️</h2>
+    <div id="question" class="question"></div>
+    <div id="options"></div>
+    <div id="result" class="result"></div>
+
+    <div class="badge" id="badge">
+      <h3>🏅 You're a Cancer Awareness Champion!</h3>
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Medal_icon_gold_2.svg/1200px-Medal_icon_gold_2.svg.png" alt="Badge">
+    </div>
+
+    <div class="coupon" id="coupon">
+      🎁 You earned a <strong>10% discount coupon</strong>:  
+      <div class="code">CANCER10</div>
+    </div>
+
+    <div class="module" id="module">
+      📘 Bonus Unlocked: <strong>Access to Cancer Awareness Learning Modules</strong><br>
+      ✅ Early signs of cancer<br>
+      ✅ Preventive checkup guide<br>
+      ✅ Self-examination tutorials<br>
+      ✅ Lifestyle & nutrition awareness
+    </div>
+  </div>
+
+  <script>
+    const quiz = [
+      {
+        question: "What is a common symptom of breast cancer?",
+        options: ["Persistent cough", "Lump in the breast", "Frequent headaches", "Skin rash"],
+        answer: "Lump in the breast"
+      },
+      {
+        question: "Which cancer is most associated with tobacco use?",
+        options: ["Lung cancer", "Brain cancer", "Skin cancer", "Bone cancer"],
+        answer: "Lung cancer"
+      },
+      {
+        question: "Which test detects cervical cancer?",
+        options: ["Blood test", "MRI", "Pap smear", "CT scan"],
+        answer: "Pap smear"
+      },
+      {
+        question: "Skin cancer is most commonly caused by:",
+        options: ["Too much sugar", "Lack of exercise", "UV radiation", "Cold weather"],
+        answer: "UV radiation"
+      },
+      {
+        question: "Which cancer affects the lymphatic system?",
+        options: ["Leukemia", "Lymphoma", "Melanoma", "Carcinoma"],
+        answer: "Lymphoma"
+      },
+      {
+        question: "What’s a key benefit of early cancer detection?",
+        options: ["Expensive treatments", "More severe symptoms", "Higher survival rates", "More radiation use"],
+        answer: "Higher survival rates"
+      }
+    ];
+
+    let current = 0;
+    let score = 0;
+
+    const questionEl = document.getElementById("question");
+    const optionsEl = document.getElementById("options");
+    const resultEl = document.getElementById("result");
+    const badgeEl = document.getElementById("badge");
+    const couponEl = document.getElementById("coupon");
+    const moduleEl = document.getElementById("module");
+
+    function loadQuestion() {
+      questionEl.textContent = quiz[current].question;
+      optionsEl.innerHTML = "";
+      quiz[current].options.forEach(option => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.textContent = option;
+        btn.onclick = () => checkAnswer(option);
+        optionsEl.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(selected) {
+      if (selected === quiz[current].answer) {
+        score++;
+      }
+      current++;
+      if (current < quiz.length) {
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      questionEl.style.display = "none";
+      optionsEl.style.display = "none";
+      resultEl.textContent = `You scored ${score} out of ${quiz.length}`;
+
+      if (score === quiz.length) {
+        badgeEl.style.display = "block";
+        couponEl.style.display = "block";
+        moduleEl.style.display = "block";
+        triggerDownloads(); // full score
+
+      } else if (score >= 4) {
+        resultEl.innerHTML += "<br>👏 Great effort!";
+        moduleEl.style.display = "block";
+        triggerDownloads(); // partial reward
+
+      } else {
+        resultEl.style.color = "red";
+        resultEl.innerHTML += "<br>Try again to unlock rewards!";
+      }
+    }
+
+    function triggerDownloads() {
+      const files = [
+        'early-signs.pdf',
+        'cancer-nutrition-guide.pdf',
+        'self-exam-checklist.pdf'
+      ];
+      
+      files.forEach(file => {
+        const a = document.createElement('a');
+        a.href = file;
+        a.download = file;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+    }
+
+    loadQuestion();
+  </script>
+
+</body>
+</html>

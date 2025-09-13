@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cancer Support App - Funding</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #121212;
+      color: #e0e0e0;
+      overflow-x: hidden;
+    }
+    header {
+      background: #000;
+      color: #76ff03;
+      padding: 20px;
+      text-align: center;
+      font-size: 28px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      animation: fadeInDown 1s ease-in-out;
+    }
+    section {
+      max-width: 1100px;
+      margin: 20px auto;
+      padding: 20px;
+      animation: fadeIn 1.5s ease-in-out;
+    }
+    h2 {
+      text-align: center;
+      color: #76ff03;
+      margin-bottom: 20px;
+      position: relative;
+    }
+    h2::after {
+      content: "";
+      display: block;
+      width: 60px;
+      height: 3px;
+      background: #76ff03;
+      margin: 10px auto;
+      border-radius: 2px;
+    }
+    .campaign-card {
+      background: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 10px;
+      padding: 20px;
+      margin: 15px 0;
+      box-shadow: 0 0 10px rgba(118, 255, 3, 0.2);
+      transform: translateY(20px);
+      opacity: 0;
+      animation: slideUp 0.8s forwards;
+    }
+    .campaign-card h3 {
+      margin-top: 0;
+    }
+    .progress-bar {
+      background: #333;
+      border-radius: 20px;
+      overflow: hidden;
+      height: 12px;
+      margin: 10px 0;
+    }
+    .progress {
+      height: 100%;
+      background: linear-gradient(90deg, #76ff03, #aaff66);
+      width: 0;
+      transition: width 1.5s ease-in-out;
+    }
+    .donate-btn {
+      background: #76ff03;
+      border: none;
+      border-radius: 5px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform 0.2s, background 0.3s;
+    }
+    .donate-btn:hover {
+      background: #5ac602;
+      transform: scale(1.05);
+    }
+    /* Leaderboard */
+    .leaderboard {
+      background: #1e1e1e;
+      border-radius: 10px;
+      padding: 20px;
+      animation: fadeInUp 1s ease-in-out;
+    }
+    .leaderboard li {
+      padding: 8px 0;
+      border-bottom: 1px solid #333;
+    }
+    /* Testimonials */
+    .testimonial-form input, .testimonial-form textarea {
+      width: 100%;
+      margin: 10px 0;
+      padding: 10px;
+      border: 1px solid #333;
+      border-radius: 5px;
+    }
+    .testimonial-form button {
+      background: #76ff03;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    /* Chat */
+    .chat-toggle {
+      position: fixed;
+      bottom: 80px;
+      right: 20px;
+      background: #76ff03;
+      padding: 10px 15px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(118,255,3,0.6);
+      transition: transform 0.3s;
+    }
+    .chat-toggle:hover { transform: rotate(20deg) scale(1.1); }
+    .live-chat {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 300px;
+      background: #1e1e1e;
+      border: 2px solid #76ff03;
+      border-radius: 10px;
+      display: none;
+      animation: fadeIn 0.5s ease-in-out;
+    }
+    .live-chat-header {
+      background: #76ff03;
+      color: black;
+      text-align: center;
+      padding: 10px;
+      border-radius: 10px 10px 0 0;
+    }
+    .live-chat-messages {
+      max-height: 250px;
+      overflow-y: auto;
+      padding: 10px;
+    }
+    .live-chat-input {
+      display: flex;
+      padding: 10px;
+    }
+    .live-chat-input input {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #333;
+      border-radius: 5px;
+    }
+    .live-chat-input button {
+      margin-left: 10px;
+      background: #76ff03;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    footer {
+      text-align: center;
+      padding: 20px;
+      background: #000;
+      color: #aaa;
+      margin-top: 40px;
+    }
+    /* Animations */
+    @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+    @keyframes fadeInDown { from {opacity:0; transform:translateY(-20px);} to {opacity:1; transform:translateY(0);} }
+    @keyframes fadeInUp { from {opacity:0; transform:translateY(20px);} to {opacity:1; transform:translateY(0);} }
+    @keyframes slideUp { to {transform: translateY(0); opacity: 1;} }
+  </style>
+</head>
+<body>
+  <header>Cancer Support App</header>
+
+  <section>
+    <h2>Support Campaigns</h2>
+    <div id="campaign-list"></div>
+  </section>
+
+  <section class="leaderboard">
+    <h2>Top Donors</h2>
+    <ul id="leaderboard-list"></ul>
+  </section>
+
+  <section>
+    <h2>Share Your Testimonial</h2>
+    <div class="testimonial-form">
+      <input type="text" id="testimonial-name" placeholder="Your Name">
+      <textarea id="testimonial-msg" rows="4" placeholder="Your Message"></textarea>
+      <button onclick="submitTestimonial()">Submit</button>
+    </div>
+  </section>
+
+  <!-- Live Chat -->
+  <button class="chat-toggle" onclick="toggleChat()">💬</button>
+  <div class="live-chat" id="chat">
+    <div class="live-chat-header">Live Chat</div>
+    <div class="live-chat-messages" id="chat-messages"></div>
+    <div class="live-chat-input">
+      <input type="text" id="chat-input" placeholder="Type a message">
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <footer>© 2025 Cancer Support App | Together we make a difference.</footer>
+
+  <script>
+    const campaigns = [
+      { id:1, title:"Help Alice Fight Cancer", goal:500000, collected:200000 },
+      { id:2, title:"Support Bob's Treatment", goal:300000, collected:150000 },
+      { id:3, title:"Fundraising for Charlie", goal:1000000, collected:700000 }
+    ];
+    const leaderboard = [
+      { name:"John Doe", amount:50000 },
+      { name:"Jane Smith", amount:30000 },
+      { name:"Alice Johnson", amount:20000 }
+    ];
+
+    function renderCampaigns(){
+      const list=document.getElementById('campaign-list');
+      list.innerHTML='';
+      campaigns.forEach(c=>{
+        const card=document.createElement('div');
+        card.className='campaign-card';
+        card.innerHTML=`
+          <h3>${c.title}</h3>
+          <p>Goal: ₹${c.goal.toLocaleString()}</p>
+          <p>Collected: ₹${c.collected.toLocaleString()}</p>
+          <div class="progress-bar"><div class="progress" style="width:${(c.collected/c.goal)*100}%"></div></div>
+          <button class="donate-btn" onclick="donate(${c.id})">Donate</button>
+        `;
+        list.appendChild(card);
+        setTimeout(()=>{card.querySelector('.progress').style.width=(c.collected/c.goal)*100+"%";},100);
+      });
+    }
+
+    function donate(id){
+      const amount=prompt("Enter donation amount (INR):");
+      if(!amount||isNaN(amount)||amount<=0)return alert("Invalid amount.");
+      const c=campaigns.find(x=>x.id===id);
+      c.collected+=parseInt(amount);
+      leaderboard.unshift({name:"Anonymous",amount:parseInt(amount)});
+      renderCampaigns(); renderLeaderboard();
+      alert(`Thanks for donating ₹${amount} to ${c.title}`);
+    }
+
+    function renderLeaderboard(){
+      const list=document.getElementById('leaderboard-list');
+      list.innerHTML='';
+      leaderboard.slice(0,5).forEach(l=>{
+        const li=document.createElement('li');
+        li.innerHTML=`<strong>${l.name}</strong> - ₹${l.amount.toLocaleString()}`;
+        list.appendChild(li);
+      });
+    }
+
+    function toggleChat(){
+      const chat=document.getElementById('chat');
+      chat.style.display=chat.style.display==='block'?'none':'block';
+    }
+    function sendMessage(){
+      const input=document.getElementById('chat-input');
+      if(input.value.trim()){
+        const msg=document.createElement('div');
+        msg.textContent="You: "+input.value;
+        document.getElementById('chat-messages').appendChild(msg);
+        input.value='';
+      }
+    }
+
+    function submitTestimonial(){
+      const name=document.getElementById('testimonial-name').value;
+      const msg=document.getElementById('testimonial-msg').value;
+      if(!name||!msg)return alert("Fill all fields!");
+      alert(`Thanks ${name}, your testimonial was submitted!`);
+    }
+
+    renderCampaigns(); renderLeaderboard();
+  </script>
+</body>
+</html>

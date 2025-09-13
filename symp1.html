@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PillScan | FDA Drug & Diagnostic Finder</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(-45deg, #e0e7ff, #c7d2fe, #a5b4fc, #818cf8);
+      background-size: 400% 400%;
+      animation: gradientBG 12s ease infinite;
+      color: #1f2937;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      transition: background 0.5s, color 0.5s;
+    }
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    header {
+      background: rgba(17,24,39,0.95);
+      color: white;
+      padding: 2rem;
+      text-align: center;
+      animation: fadeInDown 1s ease-out;
+    }
+    header h1 { font-size: 2.5rem; }
+    header p { font-size: 1.1rem; margin-top: 0.5rem; animation: typing 4s steps(40, end), blink 0.7s infinite; white-space: nowrap; overflow: hidden; border-right: 3px solid white; display: inline-block; }
+    @keyframes typing { from { width: 0 } to { width: 100% } }
+    @keyframes blink { 50% { border-color: transparent } }
+
+    @keyframes fadeInDown { from {opacity: 0;transform: translateY(-20px);} to {opacity: 1;transform: translateY(0);} }
+    .container {
+      flex: 1;
+      padding: 2rem;
+      max-width: 950px;
+      margin: auto;
+      background: rgba(255,255,255,0.95);
+      border-radius: 1rem;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+      animation: fadeInUp 1.2s ease-out;
+      transition: background 0.5s, color 0.5s;
+    }
+    @keyframes fadeInUp { from {opacity: 0;transform: translateY(20px);} to {opacity: 1;transform: translateY(0);} }
+    h1,h2 { margin-bottom: 1rem; }
+    .search-bar {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 1rem;
+      border: 2px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+    }
+    input[type="text"]:focus { border-color: #6366f1; box-shadow: 0 0 10px #6366f180; }
+    button {
+      padding: 1rem 1.5rem;
+      background: linear-gradient(135deg, #6366f1, #4338ca);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.2s, box-shadow 0.3s;
+    }
+    button:hover { transform: scale(1.08); box-shadow: 0 8px 20px rgba(67,56,202,0.4); }
+    button:active { transform: scale(0.95); }
+    select {
+      padding: 0.8rem;
+      border: 2px solid #d1d5db;
+      border-radius: 8px;
+      transition: 0.3s;
+    }
+    select:hover { border-color: #6366f1; }
+
+    .result-card {
+      background: #f9fafb;
+      border-left: 5px solid #6366f1;
+      padding: 1.2rem;
+      margin-bottom: 1.2rem;
+      border-radius: 12px;
+      animation: slideIn 0.6s ease forwards;
+      opacity: 0;
+      transform: translateX(-30px);
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .result-card:hover { transform: scale(1.03); box-shadow: 0 10px 25px rgba(0,0,0,0.12); }
+    @keyframes slideIn { to {opacity: 1;transform: translateX(0);} }
+    .bookmark {
+      position: absolute;
+      top: 12px;
+      right: 15px;
+      font-size: 1.3rem;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .bookmark:hover { transform: rotate(20deg) scale(1.3); }
+
+    footer {
+      text-align: center;
+      padding: 1rem;
+      background: rgba(17,24,39,0.95);
+      color: white;
+      font-size: 0.9rem;
+    }
+    a { color: #a5b4fc; text-decoration: underline; }
+
+    /* Loader animation */
+    .loader {
+      border: 6px solid #e5e7eb;
+      border-top: 6px solid #6366f1;
+      border-radius: 50%;
+      width: 45px;
+      height: 45px;
+      animation: spin 1s linear infinite, pulse 1.5s infinite;
+      margin: 20px auto;
+      display: none;
+    }
+    @keyframes spin { 100% { transform: rotate(360deg);} }
+    @keyframes pulse { 0% { transform: scale(1);} 50% { transform: scale(1.2);} 100% { transform: scale(1);} }
+
+    /* No results shimmer */
+    .shimmer {
+      background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      height: 80px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+    @keyframes shimmer { 100% { background-position: -200% 0; } }
+
+    /* Dark mode */
+    body.dark { background: #111827; color: #f3f4f6; }
+    body.dark .container { background: #1f2937; color: #f3f4f6; }
+    body.dark header { background: #1f2937; }
+    body.dark footer { background: #111827; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PillScan 💊</h1>
+    <p>Healing with trust, powered by AI</p>
+    <button onclick="toggleDarkMode()">🌙 Toggle Dark Mode</button>
+  </header>
+
+  <div class="container">
+    <h2>Search FDA Cancer Tests & Treatments</h2>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Enter cancer type, gene marker, or test name...">
+      <button onclick="searchTests()">🔍 Search</button>
+      <button onclick="startVoiceSearch()">🎤 Voice</button>
+      <select id="filterSelect">
+        <option value="all">All</option>
+        <option value="test">Test</option>
+        <option value="indication">Indication</option>
+        <option value="medicine">Medicine</option>
+      </select>
+    </div>
+    <div class="loader" id="loader"></div>
+    <div id="results"></div>
+    <h3>⭐ Bookmarked Tests</h3>
+    <div id="bookmarks"></div>
+  </div>
+
+  <footer>
+    Data source: <a href="https://www.fda.gov/medical-devices/" target="_blank">FDA Medical Devices Database</a>
+  </footer>
+
+  <script>
+    const testDatabase = [
+      { testName: "FoundationOne CDx", type: "Next-Generation Sequencing (NGS)", indication: "Non-Small Cell Lung Cancer (NSCLC)", approvedMedicine: "Osimertinib (Tagrisso)", fdaLink: "https://www.fda.gov/medical-devices/" },
+      { testName: "PD-L1 IHC 22C3 pharmDx", type: "Immunohistochemistry", indication: "Melanoma", approvedMedicine: "Pembrolizumab (Keytruda)", fdaLink: "https://www.fda.gov/medical-devices/" },
+      { testName: "BRACAnalysis CDx", type: "Genetic Testing", indication: "Breast Cancer", approvedMedicine: "Olaparib (Lynparza)", fdaLink: "https://www.fda.gov/medical-devices/" }
+    ];
+
+    const resultsDiv = document.getElementById('results');
+    const bookmarksDiv = document.getElementById('bookmarks');
+    const loader = document.getElementById('loader');
+    let bookmarks = [];
+
+    function searchTests() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const filter = document.getElementById('filterSelect').value;
+      resultsDiv.innerHTML = '';
+      loader.style.display = 'block';
+
+      setTimeout(() => {
+        loader.style.display = 'none';
+        const results = testDatabase.filter(test => {
+          if (filter === "test") return test.testName.toLowerCase().includes(query);
+          if (filter === "indication") return test.indication.toLowerCase().includes(query);
+          if (filter === "medicine") return test.approvedMedicine.toLowerCase().includes(query);
+          return test.testName.toLowerCase().includes(query) || test.indication.toLowerCase().includes(query) || test.approvedMedicine.toLowerCase().includes(query);
+        });
+
+        if (results.length > 0) {
+          results.forEach((test, index) => {
+            const card = document.createElement('div');
+            card.className = 'result-card';
+            card.style.animationDelay = `${index * 0.2}s`; // staggered animation
+            card.innerHTML = `
+              <h3>${test.testName}</h3>
+              <p><strong>Type:</strong> ${test.type}</p>
+              <p><strong>Indication:</strong> ${test.indication}</p>
+              <p><strong>Approved Medicine:</strong> ${test.approvedMedicine}</p>
+              <p><a href="${test.fdaLink}" target="_blank">FDA Details</a></p>
+              <span class="bookmark" onclick="toggleBookmark('${test.testName}')">⭐</span>
+            `;
+            resultsDiv.appendChild(card);
+          });
+        } else {
+          resultsDiv.innerHTML = `
+            <div class="shimmer"></div>
+            <div class="shimmer"></div>
+          `;
+        }
+      }, 1000);
+    }
+
+    function toggleBookmark(testName) {
+      if (!bookmarks.includes(testName)) {
+        bookmarks.push(testName);
+      } else {
+        bookmarks = bookmarks.filter(name => name !== testName);
+      }
+      renderBookmarks();
+    }
+
+    function renderBookmarks() {
+      bookmarksDiv.innerHTML = bookmarks.length ? bookmarks.map(b => `<p>⭐ ${b}</p>`).join('') : "<p>No bookmarks yet.</p>";
+    }
+
+    function startVoiceSearch() {
+      if (!('webkitSpeechRecognition' in window)) {
+        alert("Voice search not supported in this browser.");
+        return;
+      }
+      const recognition = new webkitSpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.onresult = function(event) {
+        document.getElementById("searchInput").value = event.results[0][0].transcript;
+        searchTests();
+      };
+      recognition.start();
+    }
+
+    function toggleDarkMode() {
+      document.body.classList.toggle("dark");
+    }
+  </script>
+</body>
+</html>

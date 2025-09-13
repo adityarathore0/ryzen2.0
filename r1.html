@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Medicine Scanner & Certificate</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+  <script src="https://unpkg.com/@zxing/browser@latest"></script>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet" />
+</head>
+<body class="bg-gradient-to-r from-green-100 via-white to-blue-100 min-h-screen p-6">
+  <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-xl p-8">
+    <h1 class="text-3xl font-bold text-center text-blue-800 mb-6">💊 Medicine Barcode/QR Scanner + Certificate</h1>
+
+    <!-- Scanner Preview -->
+    <video id="scanner" width="100%" class="mb-4 rounded shadow-md border"></video>
+
+    <!-- Form -->
+    <div class="mb-6">
+      <input id="medicineName" placeholder="Medicine Name" class="w-full p-3 border rounded-lg mb-3" />
+      <input id="batchNumber" placeholder="Batch Number" class="w-full p-3 border rounded-lg mb-3" />
+      <input id="manufacturer" placeholder="Manufacturer" class="w-full p-3 border rounded-lg mb-3" />
+      <button onclick="verifyAndGenerate()" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-semibold">✅ Verify & Generate Certificate</button>
+    </div>
+
+    <div id="resultBox" class="text-center font-semibold text-lg p-4 rounded-lg hidden"></div>
+    <canvas id="qrCanvas" class="mx-auto mt-6 hidden"></canvas>
+  </div>
+
+  <script>
+    const codeReader = new ZXing.BrowserMultiFormatReader();
+    const videoElement = document.getElementById("scanner");
+
+    // Start scanning
+    codeReader.decodeFromVideoDevice(null, videoElement, (result, err) => {
+      if (result) {
+        console.log("Scanned Data:", result.text);
+        try {
+          const parts = result.text.split(',');
+          document.getElementById("medicineName").value = parts[0]?.split(':')[1]?.trim() || '';
+          document.getElementById("batchNumber").value = parts[1]?.split(':')[1]?.trim() || '';
+          document.getElementById("manufacturer").value = parts[2]?.split(':')[1]?.trim() || '';
+
+          const resultBox = document.getElementById("resultBox");
+          resultBox.className = "bg-blue-100 text-blue-800 p-4 rounded-lg";
+          resultBox.innerText = "✅ Scanned successfully. Now click Verify.";
+          resultBox.style.display = 'block';
+        } catch (e) {
+          console.error("Invalid barcode format");
+        }
+      }
+    });
+
+    async function verifyAndGenerate() {
+      const name = document.getElementById("medicineName").value.trim();
+      const batch = document.getElementById("batchNumber").value.trim();
+      const manufacturer = document.getElementById("manufacturer").value.trim();
+      const resultBox = document.getElementById("resultBox");
+      const qrCanvas = document.getElementById("qrCanvas");
+
+      if (!name || !batch || !manufacturer) {
+        resultBox.className = "bg-yellow-100 text-yellow-800 p-4 rounded-lg";
+        resultBox.innerText = "⚠️ Please enter all medicine details.";
+        resultBox.style.display = 'block';
+        return;
+      }
+
+      // Simulated verification logic
+      const valid = name === "Paracetamol" && batch === "BCH123456" && manufacturer === "HealthPharma";
+
+      if (!valid) {
+        resultBox.className = "bg-red-100 text-red-800 p-4 rounded-lg";
+        resultBox.innerText = "❌ Fraudulent or Unknown Medicine.";
+        resultBox.style.display = 'block';
+        return;
+      }
+
+      resultBox.className = "bg-green-100 text-green-800 p-4 rounded-lg";
+      resultBox.innerText = "✅ Verified! Generating Certificate...";
+      resultBox.style.display = 'block';
+
+      const certID = "CERT-" + Math.floor(Math.random() * 1000000);
+      const date = new Date().toLocaleDateString();
+      const qrData = `Medicine: ${name}\nBatch: ${batch}\nManufacturer: ${manufacturer}\nDate: ${date}\nID: ${certID}`;
+      await QRCode.toCanvas(qrCanvas, qrData, { width: 100 });
+      qrCanvas.style.display = 'block';
+
+      setTimeout(() => {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+
+        doc.setFontSize(20);
+        doc.text("Certificate of Authenticity", 60, 30);
+        doc.setFontSize(12);
+        doc.text("✅ This certifies the following medicine is authentic:", 20, 50);
+        doc.text(`Medicine Name: ${name}`, 20, 65);
+        doc.text(`Batch Number: ${batch}`, 20, 75);
+        doc.text(`Manufacturer: ${manufacturer}`, 20, 85);
+        doc.text(`Certificate ID: ${certID}`, 20, 95);
+        doc.text(`Date: ${date}`, 20, 105);
+        const qrImage = qrCanvas.toDataURL("image/png");
+        doc.addImage(qrImage, "PNG", 140, 60, 50, 50);
+        doc.save(`Certificate-${name}.pdf`);
+        resultBox.innerText = "🎉 Certificate downloaded!";
+      }, 1000);
+    }
+  </script>
+</body>
+</html>

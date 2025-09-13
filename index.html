@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NAMMA CARE | Doctor Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; transition: all 0.4s ease-in-out; }
+    .fade { transition: all 0.4s ease-in-out; }
+    .hidden { display: none; }
+    .dark-mode { background-color: #111827; color: white; }
+    .card { perspective: 1000px; }
+    .card-inner { transition: transform 0.6s; transform-style: preserve-3d; }
+    .card:hover .card-inner { transform: rotateY(180deg); }
+    .card-front, .card-back {
+      backface-visibility: hidden; position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%; border-radius: 1rem;
+    }
+    .card-back { transform: rotateY(180deg); }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-[#f1f5f9] to-[#e0ecff] min-h-screen flex items-center justify-center px-4 fade">
+
+  <!-- Dark Mode Toggle -->
+  <button id="darkToggle" class="fixed top-4 right-4 bg-gray-800 text-white px-3 py-2 rounded-lg shadow-lg">
+    🌙 Toggle Mode
+  </button>
+
+  <div class="bg-white shadow-2xl rounded-3xl w-full max-w-6xl overflow-hidden grid md:grid-cols-2 fade">
+
+    <!-- Left Section -->
+    <div class="hidden md:flex flex-col justify-center items-center bg-[#004080] text-white p-10 space-y-4">
+      <img src="https://img.icons8.com/external-flat-juicy-fish/344/external-doctor-medical-flat-flat-juicy-fish.png" class="w-52" alt="Doctor"/>
+      <h2 class="text-3xl font-bold">NAMMA CARE 🩺</h2>
+      <p class="text-lg">AI-powered Secure Doctor Portal</p>
+    </div>
+
+    <!-- Auth Section -->
+    <div class="p-10 w-full relative">
+
+      <!-- Notification -->
+      <div id="notify" class="hidden absolute top-4 right-4 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg">
+        ✅ New Patient Case Added!
+      </div>
+
+      <!-- Role Selection with Cards -->
+      <h2 class="text-2xl font-bold text-[#004080] mb-4">Select Your Role</h2>
+      <div class="grid grid-cols-3 gap-4 mb-6">
+        <div class="card w-full h-32 cursor-pointer" onclick="setRole('Doctor')">
+          <div class="card-inner relative w-full h-full">
+            <div class="card-front bg-blue-600 text-white flex items-center justify-center rounded-xl">👨‍⚕️ Doctor</div>
+            <div class="card-back bg-blue-800 flex items-center justify-center rounded-xl">Healthcare Hero</div>
+          </div>
+        </div>
+        <div class="card w-full h-32 cursor-pointer" onclick="setRole('Researcher')">
+          <div class="card-inner relative w-full h-full">
+            <div class="card-front bg-green-600 text-white flex items-center justify-center rounded-xl">🔬 Researcher</div>
+            <div class="card-back bg-green-800 flex items-center justify-center rounded-xl">AI & Data</div>
+          </div>
+        </div>
+        <div class="card w-full h-32 cursor-pointer" onclick="setRole('Admin')">
+          <div class="card-inner relative w-full h-full">
+            <div class="card-front bg-purple-600 text-white flex items-center justify-center rounded-xl">🛡️ Admin</div>
+            <div class="card-back bg-purple-800 flex items-center justify-center rounded-xl">Control Hub</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sign In -->
+      <div id="signInForm">
+        <h2 class="text-xl font-bold text-[#004080] mb-2">Sign In</h2>
+        <form class="space-y-4">
+          <input type="email" placeholder="Email" class="w-full p-3 border rounded-lg" />
+          <input type="password" placeholder="Password" class="w-full p-3 border rounded-lg" />
+          <button type="button" onclick="login()" class="w-full bg-[#004080] text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+            Login
+          </button>
+        </form>
+        <p class="mt-4 text-sm text-gray-600 text-center">
+          New here? <button onclick="toggleForm()" class="text-blue-500 hover:underline">Create account</button>
+        </p>
+      </div>
+
+      <!-- Sign Up -->
+      <div id="signUpForm" class="hidden fade">
+        <h2 class="text-xl font-bold text-[#004080] mb-2">Register</h2>
+        <form class="space-y-4">
+          <input type="text" placeholder="Full Name" class="w-full p-3 border rounded-lg" />
+          <input type="email" placeholder="Email" class="w-full p-3 border rounded-lg" />
+          <input type="password" placeholder="Password" class="w-full p-3 border rounded-lg" />
+          <input type="text" placeholder="Specialization" class="w-full p-3 border rounded-lg" />
+          <button class="w-full bg-[#004080] text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">Register</button>
+        </form>
+        <p class="mt-4 text-sm text-gray-600 text-center">
+          Already have an account? <button onclick="toggleForm()" class="text-blue-500 hover:underline">Sign in</button>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Chatbot -->
+  <div id="chatbot" class="fixed bottom-20 right-6 w-80 bg-gray-900 shadow-2xl rounded-2xl overflow-hidden border border-blue-600 hidden z-50">
+    <div class="bg-blue-600 px-4 py-2 font-bold text-white text-center">🤖 AI Assistant</div>
+    <div id="chatWindow" class="h-60 overflow-y-scroll p-3 space-y-2 text-sm bg-gray-800">
+      <div class="text-gray-400">Hi! I can help you with AI tasks 👨‍⚕️</div>
+    </div>
+    <div class="flex border-t border-gray-700">
+      <input id="userMsg" type="text" placeholder="Ask something..." class="flex-1 px-2 py-2 bg-gray-900 text-white placeholder-gray-400 outline-none"/>
+      <button id="voiceBtn" class="px-2 bg-purple-600">🎙️</button>
+      <button id="sendBtn" class="px-3 bg-green-600 hover:bg-green-700">Send</button>
+    </div>
+    <div class="flex gap-2 p-2 bg-gray-800 text-xs">
+      <button onclick="quickReply('Upload Report')" class="px-2 py-1 bg-blue-600 rounded">📂 Upload</button>
+      <button onclick="quickReply('Check Medicine')" class="px-2 py-1 bg-green-600 rounded">💊 Medicine</button>
+      <button onclick="quickReply('Doctor Chat')" class="px-2 py-1 bg-orange-600 rounded">💬 Chat</button>
+    </div>
+  </div>
+
+  <!-- Chat Icon Button -->
+  <button id="chatToggle" class="fixed bottom-6 right-6 bg-blue-600 hover:bg-blue-700 p-4 rounded-full shadow-xl text-white z-50">💬</button>
+
+  <script>
+    const darkToggle = document.getElementById("darkToggle");
+    const body = document.body;
+    const signIn = document.getElementById("signInForm");
+    const signUp = document.getElementById("signUpForm");
+    const notify = document.getElementById("notify");
+    const chatbot = document.getElementById("chatbot");
+    const chatToggle = document.getElementById("chatToggle");
+    const sendBtn = document.getElementById("sendBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+    const userMsg = document.getElementById("userMsg");
+    const chatWindow = document.getElementById("chatWindow");
+
+    function toggleForm(){ signIn.classList.toggle("hidden"); signUp.classList.toggle("hidden"); }
+    function setRole(role){ alert("Selected Role: " + role); }
+    function login(){
+      notify.classList.remove("hidden");
+      setTimeout(()=>{ notify.classList.add("hidden"); window.location.href = "home.html"; },2000);
+    }
+
+    // Dark mode toggle
+    darkToggle.addEventListener("click", ()=> body.classList.toggle("dark-mode"));
+
+    // Chatbot
+    chatToggle.addEventListener("click", ()=> chatbot.classList.toggle("hidden"));
+    sendBtn.addEventListener("click", ()=>{
+      const msg = userMsg.value.trim(); if(!msg) return;
+      appendMessage("🧑‍⚕️", msg); userMsg.value="";
+      setTimeout(()=> appendMessage("🤖", getAutoReply(msg.toLowerCase())),1000);
+    });
+    function appendMessage(sender,msg){ 
+      const p=document.createElement("p"); 
+      p.innerHTML=`<strong>${sender}</strong> ${msg}`;
+      chatWindow.appendChild(p); chatWindow.scrollTop=chatWindow.scrollHeight;
+    }
+    function getAutoReply(input){
+      if(input.includes("upload")) return "Navigate to 'Upload Report'.";
+      if(input.includes("medicine")) return "Check Medicine authenticity here.";
+      if(input.includes("chat")) return "Use D2D chat to connect doctors.";
+      return "Not sure. Try asking about Upload, Medicine, or Chat.";
+    }
+    function quickReply(text){ appendMessage("🧑‍⚕️", text); appendMessage("🤖", getAutoReply(text.toLowerCase())); }
+
+    // Voice input
+    voiceBtn.addEventListener("click", ()=>{
+      if(!('webkitSpeechRecognition' in window)){ alert("Voice not supported!"); return;}
+      const rec=new webkitSpeechRecognition(); rec.lang="en-US";
+      rec.onresult=(e)=>{ userMsg.value=e.results[0][0].transcript; };
+      rec.start();
+    });
+  </script>
+</body>
+</html>

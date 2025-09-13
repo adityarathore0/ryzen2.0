@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>MedicineNearby — Cancer Medicine Access (Demo)</title>
+  <style>
+    /* ===========================
+       MedicineNearby — Styles
+       =========================== */
+    :root{
+      --bg-1:#04101b;
+      --bg-2:#071728;
+      --panel:#07172a;
+      --muted:#9fb0c2;
+      --accent:#37f08b; /* neon green */
+      --accent-2:#25c06b;
+      --danger:#ff6b6b;
+      --glass: rgba(255,255,255,0.03);
+      --radius:14px;
+      --shadow: 0 12px 40px rgba(0,0,0,0.6);
+      --glass-2: rgba(118,255,3,0.04);
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg-1) 0%, var(--bg-2) 60%);color:#e6f7f0;}
+    a{color:inherit}
+    .wrap{max-width:1200px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:58px;height:58px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#29d47b);display:flex;align-items:center;justify-content:center;color:#022e21;font-weight:800;font-size:22px;box-shadow:0 14px 36px rgba(45,200,130,0.08)}
+    h1{margin:0;font-size:20px}
+    .tagline{color:var(--muted);font-size:13px}
+
+    .nav-actions{display:flex;gap:8px;align-items:center}
+    .btn{padding:10px 14px;border-radius:10px;border:none;background:var(--accent);color:#022e21;font-weight:700;cursor:pointer;box-shadow:0 10px 30px rgba(45,200,130,0.06);transition:transform .12s,box-shadow .12s}
+    .btn.secondary{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.04);box-shadow:none}
+    .btn.ghost{background:transparent;border:1px dashed rgba(255,255,255,0.03);color:var(--muted)}
+    .btn.danger{background:var(--danger);color:#fff}
+    .iconbtn{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+
+    /* Grid layout */
+    .grid{display:grid;grid-template-columns:1fr 380px;gap:20px;margin-top:18px}
+    @media (max-width:980px){ .grid{grid-template-columns:1fr} .nav-actions{flex-direction:column;align-items:flex-end} }
+
+    /* HERO / SEARCH */
+    .hero{background:linear-gradient(90deg, rgba(10,20,30,0.6), rgba(8,18,28,0.6));padding:18px;border-radius:var(--radius);border:1px solid rgba(255,255,255,0.03);box-shadow:var(--shadow)}
+    .search-row{display:flex;gap:10px;align-items:center}
+    .input, select{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:12px;border-radius:10px;color:inherit;outline:none}
+    .input::placeholder{color:rgba(230,243,242,0.48)}
+    .voice-btn{background:#0f2f22;border-radius:10px;padding:10px 12px;border:1px solid rgba(255,255,255,0.03);cursor:pointer;color:var(--accent)}
+    .chip{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.03);font-size:13px;margin-right:8px;color:var(--muted)}
+
+    /* Panels & cards */
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:var(--radius);border:1px solid rgba(255,255,255,0.03);box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+    .list-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
+    .med-card{padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));border:1px solid rgba(255,255,255,0.02);transition:transform .18s,box-shadow .18s}
+    .med-card:hover{transform:translateY(-8px);box-shadow:0 18px 40px rgba(0,0,0,0.7)}
+    .med-title{font-weight:700;font-size:15px}
+    .med-sub{color:var(--muted);font-size:13px;margin-top:6px}
+    .price{margin-top:8px;font-weight:800}
+    .avail{display:inline-block;margin-top:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.02);color:var(--muted);font-size:13px}
+    .kicker{display:flex;gap:8px;align-items:center;margin-top:10px}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* sidebar */
+    .sidebar .card{margin-bottom:12px}
+    .cart-item{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;background:rgba(255,255,255,0.01)}
+    .cart-item .meta{flex:1}
+    .cart-actions{display:flex;gap:8px;margin-top:10px}
+    .badge{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.02);font-weight:700}
+    .floating-cart{position:fixed;right:26px;bottom:26px;background:linear-gradient(180deg,var(--accent),var(--accent-2));color:#022e21;padding:12px 14px;border-radius:999px;box-shadow:0 18px 40px rgba(45,200,130,0.16);cursor:pointer;z-index:1200;display:flex;gap:10px;align-items:center}
+
+    /* Map simulation */
+    .map-sim{height:320px;border-radius:12px;background:linear-gradient(180deg,#05202a,#03191e);position:relative;border:1px solid rgba(255,255,255,0.03);overflow:hidden}
+    .map-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(6,1fr);gap:6px;padding:8px}
+    .map-tile{background:linear-gradient(180deg, rgba(255,255,255,0.008), rgba(255,255,255,0.004));border-radius:4px}
+    .pin{position:absolute;width:26px;height:26px;border-radius:50%;transform:translate(-50%,-100%);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#022e21;background:var(--accent);box-shadow:0 8px 18px rgba(0,0,0,0.6);cursor:pointer;transition:transform .12s,box-shadow .12s}
+    .pin.pulse{box-shadow:0 0 0 6px rgba(55,240,139,0.06),0 8px 18px rgba(0,0,0,0.6)}
+    .pin:hover{transform:translate(-50%,-100%) scale(1.08)}
+
+    /* modal */
+    .modalMask{position:fixed;inset:0;background:rgba(1,6,10,0.6);display:flex;align-items:center;justify-content:center;z-index:2000}
+    .modal{width:100%;max-width:920px;background:linear-gradient(180deg,#07121b,#071826);border-radius:12px;padding:18px;border:1px solid rgba(255,255,255,0.04)}
+    .modal .two{display:flex;gap:12px}
+    .modal .two .left{flex:1}
+    .modal .two .right{width:320px}
+    @media (max-width:720px){ .modal .two{flex-direction:column} .modal .two .right{width:100%} }
+
+    /* toasts & animation */
+    .fadeIn{animation:fadeIn .45s ease both}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .success-anim{display:flex;align-items:center;justify-content:center;flex-direction:column;padding:40px}
+    .spark{width:98px;height:98px;border-radius:999px;background:linear-gradient(90deg,#fff,#fff);opacity:0.95;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+    footer{text-align:center;color:var(--muted);margin-top:18px;padding:10px;font-size:13px}
+
+    /* responsive */
+    @media (max-width:980px){ .map-sim{height:220px} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">MD</div>
+        <div>
+          <h1 id="appTitle">MedicineNearby</h1>
+          <div class="tagline" id="tagline">Find cancer medicines & purchase from nearby pharmacies (demo)</div>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn secondary" id="langEn">EN</button>
+          <button class="btn secondary" id="langHi">HI</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn ghost" id="ordersBtn">My Orders</button>
+          <button class="btn" id="donateTopBtn">Donate</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- HERO / SEARCH -->
+    <div class="hero panel" style="margin-top:14px">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <span class="chip">Free delivery (sim)</span>
+            <span class="chip">Subsidy available</span>
+          </div>
+          <div class="small">Client-side demo • No real payments</div>
+        </div>
+
+        <div class="search-row">
+          <input id="searchInput" class="input" placeholder="Search medicine (e.g., Tamoxifen, Imatinib) — or press 🎤" style="flex:1;border-radius:12px;padding-left:14px;font-size:15px"/>
+          <select id="citySelect" class="input" style="width:200px">
+            <!-- populated via JS -->
+          </select>
+          <button class="voice-btn" id="voiceBtn" title="Voice search">🎤</button>
+          <button class="btn" id="searchBtn">Search</button>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div class="small">Filters:</div>
+          <button class="pill" data-filter="all">All</button>
+          <button class="pill" data-filter="oral">Oral</button>
+          <button class="pill" data-filter="injectable">Injectable</button>
+          <button class="pill" data-filter="available">In Stock</button>
+          <div style="flex:1"></div>
+          <div class="small">Showing <span id="resultCount">0</span> medicines</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- MAIN -->
+      <main>
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h2 style="margin:0">Medicines</h2>
+            <div class="small" id="resultsInfo">Live results</div>
+          </div>
+
+          <div class="list-grid" id="medList" style="margin-top:12px">
+            <!-- medicine cards -->
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <h3 style="margin:0 0 8px 0">Recent Orders</h3>
+          <div id="ordersList" class="small">No orders yet</div>
+        </div>
+      </main>
+
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <div class="panel card">
+          <h3 style="margin:0">Cart</h3>
+          <div id="cartItems" style="margin-top:8px"></div>
+          <div class="cart-actions">
+            <div style="flex:1">
+              <div class="small">Subtotal: <strong id="cartTotal">₹0</strong></div>
+            </div>
+            <div>
+              <button class="btn" id="checkoutBtn">Checkout</button>
+            </div>
+          </div>
+          <div class="small" style="margin-top:8px">Orders & payments are simulated on client side for demo purposes.</div>
+        </div>
+
+        <div class="panel card">
+          <h3 style="margin:0 0 8px 0">Nearby Pharmacies</h3>
+          <div id="pharmacyList" class="small" style="display:flex;flex-direction:column;gap:8px">
+            <!-- pharmacy items -->
+          </div>
+          <div style="height:10px"></div>
+          <div class="map-sim" id="mapSim">
+            <div class="map-grid" id="mapGrid">
+              <!-- tiles; grid cells -->
+            </div>
+            <!-- pins appended dynamically -->
+          </div>
+        </div>
+
+        <div class="panel card">
+          <h3 style="margin:0 0 8px 0">Subsidy & Donation</h3>
+          <div class="small">Apply NGO subsidy or donate to support subsidy fund.</div>
+
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <button class="btn secondary" id="applySubsidy">Apply Subsidy</button>
+            <button class="btn" id="donateBtn">Donate</button>
+          </div>
+          <div style="margin-top:12px">
+            <div class="small">Donation pool</div>
+            <div style="margin-top:8px;background:rgba(255,255,255,0.03);height:10px;border-radius:10px">
+              <div id="donProgress" style="height:10px;width:30%;background:linear-gradient(90deg,var(--accent),#7ef4b0);border-radius:10px"></div>
+            </div>
+            <div class="small" style="margin-top:6px">₹<span id="donRaised">15,000</span> raised of ₹<span id="donGoal">50,000</span></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>© 2025 MedicineNearby Demo — Replace simulated flows & map with production services</footer>
+  </div>
+
+  <!-- floating cart -->
+  <div class="floating-cart" id="floatingCart" title="Open Cart">
+    <div style="font-weight:800">🛒</div>
+    <div>
+      <div style="font-size:14px;font-weight:800" id="floatCount">0 items</div>
+      <div class="small">Total: <strong id="floatTotal">₹0</strong></div>
+    </div>
+  </div>
+
+  <!-- modal root -->
+  <div id="modalRoot"></div>
+
+<script>
+/* =============================================
+   MedicineNearby — All-in-one JS (Demo)
+   Features included:
+   - Mock data across cities
+   - Autocomplete search + voice search
+   - Map simulation with clickable pins
+   - Medicine details modal + add-to-cart
+   - Cart with quantities and simulated checkout (Razorpay/Stripe placeholders)
+   - Donation/subsidy demo
+   - Multi-language basic toggle (EN / HI)
+   - Persistent cart & orders in localStorage
+   ============================================= */
+
+(function(){
+  /* -------------------------
+     MOCK DATA: medicines & pharmacies
+     ------------------------- */
+  const CITIES = ['Bengaluru','Mumbai','Delhi','Chennai','Pune','Hyderabad'];
+  const MEDICINES = [
+    { id:'m1', name:'Tamoxifen', brand:'Tamofen', form:'Tablet', strength:'20 mg', price:250, stock:120, type:'oral', sideEffects:['Nausea','Hot flashes'], alternatives:['Letrozole','Anastrozole'], indications:'Breast cancer (hormone receptor positive)' },
+    { id:'m2', name:'Imatinib', brand:'Gleevec', form:'Tablet', strength:'400 mg', price:2500, stock:8, type:'oral', sideEffects:['Fluid retention','Muscle cramps'], alternatives:['Nilotinib'], indications:'Chronic myeloid leukemia' },
+    { id:'m3', name:'Cisplatin', brand:'Cisplatin', form:'Injection', strength:'50 mg', price:1800, stock:20, type:'injectable', sideEffects:['Kidney toxicity','Nausea'], alternatives:['Carboplatin'], indications:'Various solid tumors' },
+    { id:'m4', name:'Paclitaxel', brand:'Taxol', form:'Injection', strength:'100 mg', price:5000, stock:2, type:'injectable', sideEffects:['Hair loss','Peripheral neuropathy'], alternatives:['Docetaxel'], indications:'Breast, ovarian cancers' },
+    { id:'m5', name:'Letrozole', brand:'Femara', form:'Tablet', strength:'2.5 mg', price:320, stock:40, type:'oral', sideEffects:['Fatigue','Joint pain'], alternatives:['Anastrozole'], indications:'Breast cancer' },
+    { id:'m6', name:'Trastuzumab', brand:'Herceptin', form:'Injection', strength:'440 mg', price:45000, stock:1, type:'injectable', sideEffects:['Infusion reactions','Cardiotoxicity'], alternatives:[], indications:'HER2+ breast cancer' },
+    { id:'m7', name:'5-Fluorouracil', brand:'5-FU', form:'Injection', strength:'500 mg', price:600, stock:35, type:'injectable', sideEffects:['Mouth sores','Diarrhea'], alternatives:[], indications:'Colorectal and other cancers' },
+    { id:'m8', name:'Anastrozole', brand:'Arimidex', form:'Tablet', strength:'1 mg', price:300, stock:55, type:'oral', sideEffects:['Osteoporosis','Hot flashes'], alternatives:['Letrozole'], indications:'Breast cancer' },
+    { id:'m9', name:'Doxorubicin', brand:'Adriamycin', form:'Injection', strength:'50 mg', price:9000, stock:5, type:'injectable', sideEffects:['Cardiotoxicity','Nausea'], alternatives:['Epirubicin'], indications:'Various cancers' },
+    { id:'m10', name:'Etoposide', brand:'Etopophos', form:'Injection', strength:'100 mg', price:1200, stock:18, type:'injectable', sideEffects:['Low blood counts'], alternatives:[], indications:'Small cell lung cancer' },
+    // add more if needed
+  ];
+
+  // Pharmacies across cities with coordinates for simulated map
+  // coords: x,y are percentages within map container (0-100)
+  const PHARMACIES = [
+    { id:'p_b1', name:'City Pharmacy', city:'Bengaluru', address:'MG Road, Bengaluru', distanceKm:1.2, rating:4.6, meds:['m1','m2','m5','m8'], x:18, y:24 },
+    { id:'p_b2', name:'HealthPlus Pharmacy', city:'Bengaluru', address:'Koramangala', distanceKm:3.2, rating:4.3, meds:['m1','m3','m7'], x:32, y:42 },
+    { id:'p_b3', name:'CareWell Pharmacy', city:'Bengaluru', address:'Indiranagar', distanceKm:2.5, rating:4.5, meds:['m1','m4','m6'], x:45, y:30 },
+
+    { id:'p_m1', name:'CityCare Pharmacy', city:'Mumbai', address:'Andheri', distanceKm:0.9, rating:4.6, meds:['m1','m4','m6'], x:22, y:28 },
+    { id:'p_m2', name:'Mumbai Health', city:'Mumbai', address:'Bandra', distanceKm:2.2, rating:4.2, meds:['m2','m9','m8'], x:68, y:36 },
+
+    { id:'p_d1', name:'Medico Pharmacy', city:'Delhi', address:'Connaught Place', distanceKm:0.6, rating:4.1, meds:['m2','m9','m10'], x:52, y:12 },
+    { id:'p_d2', name:'Delhi Care', city:'Delhi', address:'Saket', distanceKm:8.2, rating:4.0, meds:['m3','m7','m5'], x:12, y:18 },
+
+    { id:'p_c1', name:'Sun Pharmacy', city:'Chennai', address:'T. Nagar', distanceKm_

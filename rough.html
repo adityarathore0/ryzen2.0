@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cancer Insurance & Expense Estimator</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #f0f4f8, #e2eafc);
+      padding: 30px;
+    }
+    .estimator-container {
+      max-width: 700px;
+      margin: auto;
+      background: white;
+      border-radius: 15px;
+      padding: 30px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    h2 {
+      text-align: center;
+      color: #1e3a8a;
+    }
+    label {
+      font-weight: 600;
+      display: block;
+      margin-top: 15px;
+      color: #374151;
+    }
+    select, input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+    }
+    .btn {
+      margin-top: 20px;
+      padding: 12px 20px;
+      background: #1e40af;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: #374151;
+    }
+    .result {
+      margin-top: 25px;
+      background: #f9fafb;
+      padding: 20px;
+      border-left: 5px solid #10b981;
+      border-radius: 10px;
+    }
+    .insurance-card {
+      background: #eff6ff;
+      margin-top: 15px;
+      padding: 15px;
+      border-left: 4px solid #2563eb;
+      border-radius: 10px;
+      transition: all 0.3s ease;
+    }
+    .insurance-card:hover {
+      background: #dbeafe;
+    }
+    .card-title {
+      font-weight: bold;
+      color: #1d4ed8;
+    }
+  </style>
+</head>
+<body>
+  <div class="estimator-container">
+    <h2>🧮 Cancer Expense Estimator & Insurance Guide</h2>
+
+    <label for="cancerType">Type of Cancer:</label>
+    <select id="cancerType">
+      <option value="breast">Breast Cancer</option>
+      <option value="lung">Lung Cancer</option>
+      <option value="leukemia">Leukemia</option>
+      <option value="colon">Colon Cancer</option>
+    </select>
+
+    <label for="treatmentType">Treatment Type:</label>
+    <select id="treatmentType">
+      <option value="chemo">Chemotherapy</option>
+      <option value="radiation">Radiation Therapy</option>
+      <option value="surgery">Surgery</option>
+      <option value="combo">Combined Treatment</option>
+    </select>
+
+    <label for="duration">Treatment Duration (months):</label>
+    <input type="number" id="duration" placeholder="e.g., 6">
+
+    <button class="btn" onclick="calculateEstimate()">💰 Estimate Cost</button>
+
+    <div id="result" class="result" style="display: none;"></div>
+  </div>
+
+  <script>
+    function calculateEstimate() {
+      const type = document.getElementById("treatmentType").value;
+      const duration = parseInt(document.getElementById("duration").value) || 0;
+      const cancer = document.getElementById("cancerType").value;
+
+      let baseCost = 0;
+      switch (type) {
+        case "chemo": baseCost = 25000; break;
+        case "radiation": baseCost = 30000; break;
+        case "surgery": baseCost = 40000; break;
+        case "combo": baseCost = 60000; break;
+      }
+
+      const total = baseCost * duration;
+      const resultBox = document.getElementById("result");
+      resultBox.style.display = "block";
+
+      resultBox.innerHTML = `
+        <h3>🧾 Estimated Total Cost: ₹${total.toLocaleString()}</h3>
+        <p>Based on selected treatment and duration for <strong>${cancer.replace(/^\w/, c => c.toUpperCase())}</strong>.</p>
+
+        <h4>💡 Recommended Insurance & Government Schemes:</h4>
+
+        <div class="insurance-card">
+          <p class="card-title">Ayushman Bharat</p>
+          <p>Govt. scheme offering ₹5L free coverage. Especially for low-income groups.</p>
+        </div>
+
+        <div class="insurance-card">
+          <p class="card-title">Tata AIG Cancer Cover</p>
+          <p>Affordable cancer-only plan with lump sum payout up to ₹25L.</p>
+        </div>
+
+        <div class="insurance-card">
+          <p class="card-title">HDFC Critical Illness Plan</p>
+          <p>Covers over 15 types of cancer with flexible premium options.</p>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
